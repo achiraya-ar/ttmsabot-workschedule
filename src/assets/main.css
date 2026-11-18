@@ -31,3 +31,16 @@ body {
   min-height: 100vh;
   font-size: 16px;
 }
+
+/* ── Booking note popup (yellow theme) ─────────────────────────── */
+.booking-note-popup {
+  border: 2px solid #fcd34d;
+}
+
+.booking-note-popup .swal2-title {
+  color: #92400e;
+}
+
+.booking-note-popup .swal2-html-container {
+  color: #78350f;
+}

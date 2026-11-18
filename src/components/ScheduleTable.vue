@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Swal from 'sweetalert2'
 import type { AppointmentCell, ScheduleData } from '../types'
 
 const props = withDefaults(
@@ -36,6 +37,67 @@ function parseContent(cell: AppointmentCell) {
     const [name, phone] = cell.content.split('|')
     return { name: name?.trim() ?? '', phone: phone?.trim() ?? '' }
 }
+
+function formatNoteTime(value?: string | null): string {
+    if (!value) return ''
+    const normalized = value.replace(/(\.\d{3})\d+/, '$1')
+    const date = new Date(normalized)
+    if (Number.isNaN(date.getTime())) return ''
+    return date.toLocaleString('th-TH', {
+        day: 'numeric',
+        month: 'short',
+        year: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+    })
+}
+
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;')
+}
+
+function showNote(time: string, emp: string) {
+    const cell = getCell(time, emp)
+    if (!cell?.note) return
+
+    const patientName = parseContent(cell).name
+    const byline = [
+        cell.noteBy ? `โดย ${escapeHtml(cell.noteBy)}` : '',
+        cell.noteAt ? escapeHtml(formatNoteTime(cell.noteAt)) : '',
+    ]
+        .filter(Boolean)
+        .join(' • ')
+
+    Swal.fire({
+        title: 'โน๊ตการเปลี่ยนแปลง',
+        html: `
+            <div style="text-align:left;font-size:0.95rem;line-height:1.6">
+                ${
+                    patientName
+                        ? `<div style="margin-bottom:0.6rem;font-weight:400">คนไข้เดิม: ${escapeHtml(patientName)}</div>`
+                        : ''
+                }
+                <div style="font-weight:700;margin-bottom:0.25rem">รายละเอียดการเปลี่ยนแปลง:</div>
+                <div style="white-space:pre-line;font-weight:700">${escapeHtml(cell.note)}</div>
+                ${
+                    byline
+                        ? `<div style="margin-top:0.75rem;color:#b45309;font-size:0.82rem">${byline}</div>`
+                        : ''
+                }
+            </div>
+        `,
+        background: '#fffbeb',
+        color: '#78350f',
+        confirmButtonColor: '#f59e0b',
+        confirmButtonText: 'ปิด',
+        customClass: { popup: 'booking-note-popup' },
+    })
+}
 </script>
 
 <template>
@@ -67,6 +129,10 @@ function parseContent(cell: AppointmentCell) {
                 <span class="legend-dot dot-blocked"></span>
                 ล็อคคิว
             </span>
+            <span class="legend-item">
+                <span class="legend-dot dot-note"></span>
+                มีโน๊ตการเปลี่ยนแปลง
+            </span>
             <span class="legend-hint">
                 <i class="fa-solid fa-arrows-left-right"></i>
                 เลื่อนตารางแนวนอนได้
@@ -94,17 +160,35 @@ function parseContent(cell: AppointmentCell) {
                             v-for="emp in props.data.employees"
                             :key="`${time}-${emp}`"
                             class="schedule-cell"
-                            :class="
+                            :class="[
                                 getCellClass(
                                     getCell(time, emp)?.status ?? 'OFF_SCHEDULE',
-                                )
-                            "
+                                ),
+                                {
+                                    'cell-has-note': !!getCell(time, emp)?.note,
+                                },
+                            ]"
                         >
                             <template v-if="getCell(time, emp)?.status === 'BOOKED'">
                                 <div class="booked-name">
                                     {{ parseContent(getCell(time, emp)!).name }}
                                 </div>
                                 <div class="booked-phone">
+                                    {{ parseContent(getCell(time, emp)!).phone }}
+                                </div>
+                            </template>
+
+                            <template v-else-if="getCell(time, emp)?.status === 'NOTE_HOLD'">
+                                <div
+                                    v-if="parseContent(getCell(time, emp)!).name"
+                                    class="booked-name"
+                                >
+                                    {{ parseContent(getCell(time, emp)!).name }}
+                                </div>
+                                <div
+                                    v-if="parseContent(getCell(time, emp)!).phone"
+                                    class="booked-phone"
+                                >
                                     {{ parseContent(getCell(time, emp)!).phone }}
                                 </div>
                             </template>
@@ -141,6 +225,16 @@ function parseContent(cell: AppointmentCell) {
                             <template v-else>
                                 <span class="off-schedule">–</span>
                             </template>
+
+                            <button
+                                v-if="getCell(time, emp)?.note"
+                                type="button"
+                                class="note-view-btn"
+                                @click="showNote(time, emp)"
+                            >
+                                <i class="fa-solid fa-note-sticky"></i>
+                                ดูโน๊ต
+                            </button>
                         </td>
                     </tr>
                 </tbody>
@@ -223,6 +317,10 @@ function parseContent(cell: AppointmentCell) {
 
 .dot-blocked {
     background: #94a3b8;
+}
+
+.dot-note {
+    background: #f59e0b;
 }
 
 .legend-hint {
@@ -333,6 +431,10 @@ function parseContent(cell: AppointmentCell) {
     background: #f8fafc;
 }
 
+.schedule-table tbody tr td.cell-has-note {
+    background: #fef9c3 !important;
+}
+
 .schedule-table tbody tr td.cell-off {
     background: #fbfcfe;
 }
@@ -354,6 +456,10 @@ function parseContent(cell: AppointmentCell) {
     background: #f1f5f9;
 }
 
+.schedule-table tbody tr:hover td.cell-has-note {
+    background: #fef08a !important;
+}
+
 .schedule-table tbody tr:hover td.time-cell {
     background: #dcecfb;
 }
@@ -372,6 +478,31 @@ function parseContent(cell: AppointmentCell) {
     font-size: 0.83rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.3;
+}
+
+.note-view-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    margin-top: 0.4rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid #d97706;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #92400e;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.note-view-btn:hover {
+    background: #f59e0b;
+    color: #ffffff;
 }
 
 .available-badge {
@@ -477,6 +608,11 @@ function parseContent(cell: AppointmentCell) {
 }
 
 .schedule-table-card--holiday .booked-phone {
+    color: #92400e;
+}
+
+.schedule-table-card--holiday .note-view-btn {
+    border-color: #d97706;
     color: #92400e;
 }
 

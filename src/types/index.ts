@@ -1,6 +1,10 @@
 export interface AppointmentCell {
-  status: 'AVAILABLE' | 'BOOKED' | 'BLOCKED' | 'OFF_SCHEDULE'
+  status: 'AVAILABLE' | 'BOOKED' | 'BLOCKED' | 'NOTE_HOLD' | 'OFF_SCHEDULE'
   content: string
+  /** Latest staff note on this booking (shared with personalworkschedule) */
+  note?: string | null
+  noteBy?: string | null
+  noteAt?: string | null
 }
 
 export interface ScheduleData {
@@ -12,12 +16,26 @@ export interface ScheduleData {
 }
 
 export interface Booking {
+  booking_id?: string
   therapist_name: string
   booking_date: string
   booking_time: string
   patient_first_name: string | null
   patient_last_name: string | null
   patient_phone: string | null
+}
+
+/** Staff note attached to a booking in the shared `booking_notes` table */
+export interface BookingNote {
+  booking_id: string
+  booking_date?: string
+  booking_time?: string
+  therapist_name?: string
+  note: string
+  patient_name?: string | null
+  patient_phone?: string | null
+  updated_by: string | null
+  updated_at: string | null
 }
 
 export interface Schedule {

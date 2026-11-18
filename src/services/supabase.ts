@@ -4,6 +4,7 @@ import type {
   AppointmentCell,
   RegisteredPatient,
   BookingInfo,
+  BookingNote,
   BookingResult,
 } from "../types";
 
@@ -66,20 +67,30 @@ export async function getDailyScheduleData(
   const selectedDate = new Date(dateString + "T00:00:00");
   const dayOfWeek = selectedDate.getDay();
 
-  const [versionsRes, bookingsRes, blockagesRes, holidayRes] = await Promise.all([
-    supabaseClient
-      .from("schedule_versions")
-      .select("id, therapist_name, day_of_week, time_slots, effective_from")
-      .eq("day_of_week", dayOfWeek)
-      .lte("effective_from", dateString),
-    supabaseClient.from("bookings").select("*").eq("booking_date", dateString),
-    supabaseClient.from("blockages").select("*").eq("block_date", dateString),
-    supabaseClient
-      .from("holidays")
-      .select("description")
-      .eq("holiday_date", dateString)
-      .maybeSingle(),
-  ]);
+  const [versionsRes, bookingsRes, blockagesRes, holidayRes, notesRes] =
+    await Promise.all([
+      supabaseClient
+        .from("schedule_versions")
+        .select("id, therapist_name, day_of_week, time_slots, effective_from")
+        .eq("day_of_week", dayOfWeek)
+        .lte("effective_from", dateString),
+      supabaseClient.from("bookings").select("*").eq("booking_date", dateString),
+      supabaseClient.from("blockages").select("*").eq("block_date", dateString),
+      supabaseClient
+        .from("holidays")
+        .select("description")
+        .eq("holiday_date", dateString)
+        .maybeSingle(),
+      // Notes are shared with ttmsabot-personalworkschedule. If the
+      // booking_notes migration has not been applied yet, the schedule
+      // still loads normally without notes.
+      supabaseClient
+        .from("booking_notes")
+        .select(
+          "booking_id, booking_date, booking_time, therapist_name, note, patient_name, patient_phone, updated_by, updated_at",
+        )
+        .eq("booking_date", dateString),
+    ]);
 
   if (versionsRes.error && !isMissingTableError(versionsRes.error)) {
     throw versionsRes.error;
@@ -87,6 +98,9 @@ export async function getDailyScheduleData(
   if (bookingsRes.error) throw bookingsRes.error;
   if (blockagesRes.error) throw blockagesRes.error;
   if (holidayRes.error) throw holidayRes.error;
+  if (notesRes.error && !isMissingTableError(notesRes.error)) {
+    console.warn("Failed to load booking notes:", notesRes.error.message);
+  }
 
   const holidayDescription = holidayRes.data?.description ?? null;
   const isHoliday = !!holidayRes.data;
@@ -99,11 +113,39 @@ export async function getDailyScheduleData(
   const bookingsForDate = bookingsRes.data ?? [];
   const blockagesForDate = blockagesRes.data ?? [];
 
+  const notesByBookingId = new Map<string, BookingNote>();
+  const notesBySlot = new Map<string, BookingNote>();
+  const notesForDate: BookingNote[] = notesRes.error
+    ? []
+    : ((notesRes.data ?? []) as BookingNote[]);
+  const activeBookingIds = new Set(
+    bookingsForDate.map((booking) => booking.booking_id),
+  );
+
+  notesForDate.forEach((note) => {
+    if (note.booking_id && !notesByBookingId.has(note.booking_id)) {
+      notesByBookingId.set(note.booking_id, note);
+    }
+
+    // Only notes whose booking is gone act as a slot hold.
+    if (note.booking_id && activeBookingIds.has(note.booking_id)) return;
+
+    const noteTime = (note.booking_time ?? "").substring(0, 5);
+    const noteTherapist = (note.therapist_name ?? "").trim();
+    if (noteTime && noteTherapist) {
+      const slotKey = `${noteTime}-${noteTherapist}`;
+      if (!notesBySlot.has(slotKey)) {
+        notesBySlot.set(slotKey, note);
+      }
+    }
+  });
+
   const employees = [
     ...new Set([
       ...onDutySchedules.map((r) => r.therapist_name.trim()),
       ...bookingsForDate.map((b) => b.therapist_name.trim()),
       ...blockagesForDate.map((bl) => bl.therapist_name.trim()),
+      ...notesForDate.map((note) => (note.therapist_name ?? "").trim()),
     ]),
   ]
     .filter(Boolean)
@@ -129,6 +171,11 @@ export async function getDailyScheduleData(
   blockagesForDate.forEach((bl) =>
     allTimesSet.add(bl.block_time.substring(0, 5)),
   );
+  notesForDate.forEach((note) => {
+    if (note.booking_time) {
+      allTimesSet.add(note.booking_time.substring(0, 5));
+    }
+  });
 
   const times = Array.from(allTimesSet).sort((a, b) =>
     a.localeCompare(b, undefined, { numeric: true }),
@@ -150,9 +197,27 @@ export async function getDailyScheduleData(
           b.booking_time.substring(0, 5) === time,
       );
       if (booking) {
+        const note = notesByBookingId.get(booking.booking_id)
         appointments[key] = {
           status: "BOOKED",
           content: `${booking.patient_first_name ?? ""} ${booking.patient_last_name ?? ""}|${booking.patient_phone ?? ""}`,
+          note: note?.note ?? null,
+          noteBy: note?.updated_by ?? null,
+          noteAt: note?.updated_at ?? null,
+        };
+        return;
+      }
+
+      // The booking was cancelled/deleted, but its note keeps the slot
+      // locked until staff delete the note.
+      const noteHold = notesBySlot.get(`${time}-${employee.trim()}`);
+      if (noteHold) {
+        appointments[key] = {
+          status: "NOTE_HOLD",
+          content: `${noteHold.patient_name ?? ""}|${noteHold.patient_phone ?? ""}`,
+          note: noteHold.note,
+          noteBy: noteHold.updated_by,
+          noteAt: noteHold.updated_at,
         };
         return;
       }
