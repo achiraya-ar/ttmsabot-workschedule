@@ -4,8 +4,10 @@ import Swal from 'sweetalert2'
 import ScheduleTable from './ScheduleTable.vue'
 import ScheduleCards from './ScheduleCards.vue'
 import BookingModal from './BookingModal.vue'
+import CancellationModal from './CancellationModal.vue'
 import { getDailyScheduleData } from '../services/supabase'
 import type { ScheduleData } from '../types'
+import { getMaxDateString } from '../utils/date'
 
 const props = defineProps<{
   currentDate: string
@@ -21,14 +23,9 @@ const selectedDate = ref(props.currentDate)
 const scheduleData = ref<ScheduleData | null>(null)
 const isLoading = ref(false)
 const bookingSlot = ref<{ time: string; therapist: string } | null>(null)
+const isCancellationOpen = ref(false)
 
 const isMobile = computed(() => props.windowWidth <= 768)
-
-function getMaxDateString() {
-  const today = new Date()
-  today.setDate(today.getDate() + 29)
-  return today.toISOString().split('T')[0]
-}
 
 function formatToThaiDate(dateString: string) {
   const date = new Date(dateString + 'T00:00:00')
@@ -63,6 +60,13 @@ async function handleBooked() {
   await loadSchedule(selectedDate.value)
 }
 
+function handleCancelled(date: string) {
+  isCancellationOpen.value = false
+  if (selectedDate.value === date) {
+    void loadSchedule(selectedDate.value)
+  }
+}
+
 watch(selectedDate, (newDate) => {
   loadSchedule(newDate)
 })
@@ -74,7 +78,8 @@ onMounted(() => {
 
 <template>
   <div>
-    <div class="text-[1.4rem] font-semibold text-[#00796B] mb-5">แสดงข้อมูลตารางนัดหมาย</div>
+    <div class="text-[1.4rem] font-semibold text-[#00796B] mb-4">แสดงข้อมูลตารางนัดหมาย</div>
+
     <div class="flex justify-between items-center mb-7 pb-5 border-b border-[#AABBDD] flex-wrap gap-5 max-[768px]:flex-col max-[768px]:items-stretch">
       <div class="flex items-center gap-3">
         <label for="date-selector" class="font-semibold">เลือกวันที่:</label>
@@ -86,12 +91,26 @@ onMounted(() => {
           class="px-3 py-2.5 border border-[#AABBDD] rounded-md text-[1.05rem] font-[Prompt] focus:outline-none focus:border-[#2F59A8] focus:shadow-[0_0_0_4px_rgba(47,89,168,0.2)]"
         />
       </div>
-      <button
-        class="px-6 py-3 border-none rounded-md cursor-pointer font-[Prompt] text-[1.05rem] font-medium transition-all duration-200 bg-[#C62828] text-white hover:bg-[#B71C1C] hover:shadow-md max-[768px]:w-full max-[768px]:text-center"
-        @click="emit('logout')"
-      >
-        <i class="fa-solid fa-sign-out-alt mr-2"></i>ออกจากระบบ
-      </button>
+      <div class="flex flex-wrap items-center gap-3 max-[768px]:w-full max-[768px]:flex-col">
+        <button
+          type="button"
+          class="inline-flex items-center justify-center gap-2 rounded-md border border-[#2F59A8] bg-white px-5 py-3 text-[1.05rem] font-medium text-[#2F59A8] transition hover:bg-[#EAF2FF] hover:shadow-md max-[768px]:w-full"
+          title="ค้นหา พิมพ์ใบนัด และยกเลิกคิว"
+          @click="isCancellationOpen = true"
+        >
+          <i class="fa-solid fa-magnifying-glass"></i>
+          ตรวจสอบ/ยกเลิกคิว
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-[46px] w-[46px] items-center justify-center rounded-md border-none bg-[#C62828] text-[1.05rem] text-white transition-all duration-200 hover:bg-[#B71C1C] hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-[#C62828]/20 max-[768px]:w-full"
+          title="ออกจากระบบ"
+          aria-label="ออกจากระบบ"
+          @click="emit('logout')"
+        >
+          <i class="fa-solid fa-sign-out-alt"></i>
+        </button>
+      </div>
     </div>
 
     <div
@@ -142,6 +161,12 @@ onMounted(() => {
       :therapist="bookingSlot?.therapist ?? ''"
       @close="closeBooking"
       @booked="handleBooked"
+    />
+
+    <CancellationModal
+      :open="isCancellationOpen"
+      @close="isCancellationOpen = false"
+      @cancelled="handleCancelled"
     />
   </div>
 </template>

@@ -6,6 +6,7 @@ import LoginForm from './components/LoginForm.vue'
 import Dashboard from './components/Dashboard.vue'
 import { getSessionProfile, signOut } from './services/auth'
 import type { ScheduleData, UserProfile } from './types'
+import { getTodayString } from './utils/date'
 
 const isInitializing = ref(true)
 const isLoggedIn = ref(false)
@@ -16,10 +17,6 @@ const welcomeMessage = computed(() =>
     ? `ยินดีต้อนรับ, ${currentUser.value.full_name}`
     : 'กรุณาเข้าสู่ระบบเพื่อดูข้อมูล',
 )
-
-function getTodayString() {
-  return new Date().toISOString().split('T')[0]
-}
 
 const currentDate = ref(getTodayString())
 const scheduleData = ref<ScheduleData | null>(null)

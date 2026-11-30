@@ -6,7 +6,9 @@ import type {
   BookingInfo,
   BookingNote,
   BookingResult,
+  Booking,
 } from "../types";
+import { getTodayString } from "../utils/date";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
@@ -30,6 +32,16 @@ interface ScheduleVersionRow {
 interface EffectiveSchedule {
   therapist_name: string;
   time_slots: string[];
+}
+
+interface BookingRow {
+  booking_id: string;
+  booking_time: string;
+  therapist_name: string;
+  patient_id?: string | null;
+  patient_first_name?: string | null;
+  patient_last_name?: string | null;
+  patient_phone?: string | null;
 }
 
 function isMissingTableError(error: unknown): boolean {
@@ -110,7 +122,7 @@ export async function getDailyScheduleData(
     dayOfWeek,
     (versionsRes.data ?? []) as ScheduleVersionRow[],
   ).filter((schedule) => schedule.time_slots.length > 0);
-  const bookingsForDate = bookingsRes.data ?? [];
+  const bookingsForDate = (bookingsRes.data ?? []) as BookingRow[];
   const blockagesForDate = blockagesRes.data ?? [];
 
   const notesByBookingId = new Map<string, BookingNote>();
@@ -201,6 +213,7 @@ export async function getDailyScheduleData(
         appointments[key] = {
           status: "BOOKED",
           content: `${booking.patient_first_name ?? ""} ${booking.patient_last_name ?? ""}|${booking.patient_phone ?? ""}`,
+          patientId: booking.patient_id ?? null,
           note: note?.note ?? null,
           noteBy: note?.updated_by ?? null,
           noteAt: note?.updated_at ?? null,
@@ -294,6 +307,127 @@ export async function processBooking(
     if (error) throw error;
 
     return { data: data as BookingResult | null, error: null };
+  } catch (error) {
+    return { data: null, error: error as Error };
+  }
+}
+
+export async function registerPatient(
+  patient: RegisteredPatient,
+): Promise<{ error: Error | null }> {
+  try {
+    const { error } = await supabaseClient
+      .from("bookings_register")
+      .insert([patient]);
+
+    if (error) throw error;
+    return { error: null };
+  } catch (error) {
+    return { error: error as Error };
+  }
+}
+
+export async function updatePatientRegistration(
+  patientId: string,
+  updates: Pick<
+    RegisteredPatient,
+    "first_name" | "last_name" | "phone_number"
+  >,
+): Promise<{ error: Error | null }> {
+  try {
+    const { error } = await supabaseClient
+      .from("bookings_register")
+      .update(updates)
+      .eq("patient_id", patientId.trim());
+
+    if (error) throw error;
+    return { error: null };
+  } catch (error) {
+    return { error: error as Error };
+  }
+}
+
+/** Keep patient data in all existing bookings in sync with the registry. */
+export async function updateBookingsPatientData(
+  patientId: string,
+  updates: Pick<
+    RegisteredPatient,
+    "first_name" | "last_name" | "phone_number"
+  >,
+): Promise<{ error: Error | null }> {
+  try {
+    const { error } = await supabaseClient
+      .from("bookings")
+      .update({
+        patient_first_name: updates.first_name,
+        patient_last_name: updates.last_name,
+        patient_phone: updates.phone_number,
+      })
+      .eq("patient_id", patientId.trim());
+
+    if (error) throw error;
+    return { error: null };
+  } catch (error) {
+    return { error: error as Error };
+  }
+}
+
+export async function findUpcomingBookings(
+  patientId: string,
+): Promise<{ data: Booking[] | null; error: Error | null }> {
+  try {
+    const { data, error } = await supabaseClient
+      .from("bookings")
+      .select("*")
+      .eq("patient_id", patientId.trim())
+      .gte("booking_date", getTodayString())
+      .order("booking_date", { ascending: true })
+      .order("booking_time", { ascending: true });
+
+    if (error) throw error;
+
+    return { data: (data as Booking[] | null) ?? [], error: null };
+  } catch (error) {
+    return { data: null, error: error as Error };
+  }
+}
+
+/** Move a booking into `cancellations`, then delete it from `bookings`. */
+export async function cancelBooking(
+  booking: Booking,
+): Promise<{ data: BookingResult | null; error: Error | null }> {
+  try {
+    const { error: insertError } = await supabaseClient
+      .from("cancellations")
+      .insert([
+        {
+          reason: "ยกเลิกโดยเจ้าหน้าที่",
+          booking_id: booking.booking_id,
+          original_timestamp: booking.created_at ?? null,
+          booking_date: booking.booking_date,
+          booking_time: booking.booking_time,
+          therapist_name: booking.therapist_name,
+          patient_id: booking.patient_id ?? null,
+          patient_first_name: booking.patient_first_name,
+          patient_last_name: booking.patient_last_name,
+          patient_phone: booking.patient_phone,
+          original_status: booking.status ?? null,
+        },
+      ]);
+
+    if (insertError) throw insertError;
+
+    const { error: deleteError } = await supabaseClient
+      .from("bookings")
+      .delete()
+      .eq("booking_id", booking.booking_id);
+
+    if (deleteError) throw deleteError;
+
+    return {
+      data: { success: true, message: "ยกเลิกการจองสำเร็จ" },
+      error: null,
+    };
   } catch (error) {
     return { data: null, error: error as Error };
   }

@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import Swal from 'sweetalert2'
 import type { ScheduleData } from '../types'
+import { showPatientInfo } from '../utils/patient-info'
 
 const props = withDefaults(
   defineProps<{
@@ -52,6 +53,16 @@ function getEntryClass(
 function parseBooked(content: string) {
   const [name, phone] = content.split('|')
   return { name: name?.trim() ?? '', phone: phone?.trim() ?? '' }
+}
+
+function showPatientInfoForCell(time: string, emp: string) {
+  const cell = props.data.appointments[`${time}-${emp}`]
+  if (!cell) return
+
+  showPatientInfo({
+    name: parseBooked(cell.content).name,
+    patientId: cell.patientId,
+  })
 }
 
 function formatNoteTime(value?: string | null): string {
@@ -206,14 +217,24 @@ function showNote(time: string, emp: string) {
                     'BOOKED'
                   "
                 >
-                  <div class="font-semibold text-[#212121]">
+                  <button
+                    type="button"
+                    class="inline-block cursor-pointer text-left font-semibold text-[#212121] transition-colors"
+                    :class="
+                      props.isHoliday
+                        ? 'hover:text-[#92400E]'
+                        : 'hover:text-[#2F59A8]'
+                    "
+                    title="ดูข้อมูลคนไข้และคัดลอกเลขบัตรประชาชน"
+                    @click.stop="showPatientInfoForCell(time, emp)"
+                  >
                     {{
                       parseBooked(
                         props.data.appointments[`${time}-${emp}`]?.content ??
                           '',
                       ).name
                     }}
-                  </div>
+                  </button>
                   <div class="text-[0.9em] text-[#555]">
                     {{
                       parseBooked(

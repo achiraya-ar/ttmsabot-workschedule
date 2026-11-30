@@ -44,3 +44,379 @@ body {
 .booking-note-popup .swal2-html-container {
   color: #78350f;
 }
+
+/* ── Patient info popup (modern card) ─────────────────────────── */
+.swal2-popup.patient-info-popup {
+  width: min(92vw, 420px);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+}
+
+.patient-info-popup .patient-info-html {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.patient-info {
+  text-align: left;
+}
+
+.patient-info__hero {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.15rem 1.3rem;
+  border-bottom: 1px solid #e2eaf4;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(47, 89, 168, 0.12),
+      transparent 45%
+    ),
+    linear-gradient(135deg, #eef5ff 0%, #f8fbff 100%);
+}
+
+.patient-info__avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #2f59a8, #1f4382);
+  color: #ffffff;
+  font-size: 1.05rem;
+  box-shadow: 0 8px 18px rgba(47, 89, 168, 0.28);
+}
+
+.patient-info__heading {
+  min-width: 0;
+}
+
+.patient-info__eyebrow {
+  display: block;
+  color: #2f59a8;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.patient-info__title {
+  margin: 0.1rem 0 0;
+  color: #1e293b;
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.patient-info__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1rem 1.3rem 0.2rem;
+}
+
+.patient-info-field {
+  padding: 0.8rem 0.95rem;
+  border: 1px solid #e2eaf4;
+  border-radius: 14px;
+  background: #fbfdff;
+}
+
+.patient-info-field--id {
+  border-color: #d6e4f5;
+  background: linear-gradient(135deg, #f0f6fc 0%, #f8fbff 100%);
+}
+
+.patient-info-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.patient-info-label i {
+  color: #2f59a8;
+  font-size: 0.72rem;
+}
+
+.patient-info-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.patient-info-text {
+  color: #1e293b;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.patient-info-id {
+  color: #1e3a5f;
+  font-size: 1.12rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.055em;
+}
+
+.patient-info-empty {
+  color: #94a3b8;
+  font-size: 0.88rem;
+}
+
+.patient-info-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.7rem;
+  border: 1px solid #d6e4f5;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #2f59a8;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.patient-info-copy:hover {
+  border-color: #2f59a8;
+  background: #2f59a8;
+  color: #ffffff;
+  box-shadow: 0 5px 12px rgba(47, 89, 168, 0.22);
+}
+
+.patient-info-copy:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(47, 89, 168, 0.2);
+}
+
+.patient-info-copy.is-copied {
+  border-color: #16a34a;
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.patient-info-copy.is-error {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.patient-info-popup .patient-info-actions {
+  display: block;
+  width: auto;
+  margin: 1rem 1.3rem 1.15rem;
+  padding: 0;
+}
+
+.patient-info-popup .patient-info-confirm {
+  width: 100%;
+  margin: 0;
+  padding: 0.72rem 1rem;
+  border: 0;
+  border-radius: 12px;
+  background: #2f59a8;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.patient-info-popup .patient-info-confirm:hover {
+  background: #204a8b;
+  box-shadow: 0 6px 16px rgba(47, 89, 168, 0.25);
+}
+
+.patient-info-popup .patient-info-confirm:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(47, 89, 168, 0.25);
+}
+
+/* ── Print styles (appointment slip) ──────────────────────────── */
+#appointment-slip-print-container {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A5 portrait;
+    margin: 0;
+  }
+
+  /* Hide everything except the generated print container. */
+  body > * {
+    display: none !important;
+  }
+
+  body > #appointment-slip-print-container {
+    display: block !important;
+  }
+
+  #appointment-slip-print-container * {
+    box-sizing: border-box;
+  }
+
+  #appointment-slip-print-container h1,
+  #appointment-slip-print-container h2,
+  #appointment-slip-print-container h3,
+  #appointment-slip-print-container h4 {
+    font-size: revert;
+    font-weight: revert;
+    margin: revert;
+  }
+
+  #appointment-slip-print-container p {
+    margin: revert;
+  }
+
+  #appointment-slip-print-container table {
+    border-collapse: collapse;
+  }
+
+  #appointment-slip-print-container {
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
+    color: #000000;
+    font-family: "Prompt", sans-serif;
+  }
+
+  .slip-container {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 148mm;
+    min-height: 200mm;
+    padding: 10mm;
+    border: 1px solid #333333;
+    background: #ffffff;
+    color: #000000;
+    box-shadow: none;
+    font-family: "Prompt", sans-serif;
+    page-break-inside: auto;
+  }
+
+  .slip-container--multi {
+    min-height: auto;
+  }
+
+  .slip-header {
+    flex-shrink: 0;
+    margin: 0 0 0.8cm 0;
+    padding-bottom: 0.5cm;
+    border-bottom: 1px solid #aaaaaa;
+    text-align: center;
+  }
+
+  .slip-header h2 {
+    margin: 0 !important;
+    color: #000000;
+    font-size: 16pt !important;
+    font-weight: 700 !important;
+  }
+
+  .slip-header p {
+    margin: 5px 0 0 !important;
+    color: #000000;
+    font-size: 11pt !important;
+  }
+
+  .slip-section {
+    margin: 0 0 0.8cm 0;
+  }
+
+  .slip-section.slip-section-main {
+    flex-grow: 1;
+  }
+
+  .slip-section h3 {
+    margin: 0 0 8px 0 !important;
+    color: #000000;
+    font-size: 13pt !important;
+    font-weight: 700 !important;
+  }
+
+  .slip-section p {
+    margin: 6px 0 !important;
+    color: #000000;
+    font-size: 13pt !important;
+    line-height: 1.6 !important;
+  }
+
+  .slip-section strong {
+    font-weight: 700 !important;
+  }
+
+  .slip-footer {
+    flex-shrink: 0;
+    margin-top: auto;
+    padding-top: 0.5cm;
+    border-top: 1px solid #cccccc;
+    color: #000000;
+    font-size: 9pt;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .slip-footer p {
+    margin: 4px 0 !important;
+    color: #000000;
+    font-size: 9pt !important;
+  }
+
+  .slip-table {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+
+  .slip-table thead {
+    display: table-header-group;
+  }
+
+  .slip-table tr {
+    page-break-inside: avoid;
+  }
+
+  .slip-table th,
+  .slip-table td {
+    display: table-cell;
+    padding: 8px !important;
+    border: 1px solid #999999 !important;
+    background: none;
+    color: #000000;
+    font-size: 10pt !important;
+    text-align: left !important;
+  }
+
+  .slip-table th {
+    background-color: #f2f2f2 !important;
+    font-weight: 700 !important;
+  }
+}

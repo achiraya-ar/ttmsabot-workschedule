@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Swal from 'sweetalert2'
 import type { AppointmentCell, ScheduleData } from '../types'
+import { showPatientInfo } from '../utils/patient-info'
 
 const props = withDefaults(
     defineProps<{
@@ -36,6 +37,16 @@ function getCellClass(status: string): string {
 function parseContent(cell: AppointmentCell) {
     const [name, phone] = cell.content.split('|')
     return { name: name?.trim() ?? '', phone: phone?.trim() ?? '' }
+}
+
+function showPatientInfoForCell(time: string, emp: string) {
+    const cell = getCell(time, emp)
+    if (!cell) return
+
+    showPatientInfo({
+        name: parseContent(cell).name,
+        patientId: cell.patientId,
+    })
 }
 
 function formatNoteTime(value?: string | null): string {
@@ -170,9 +181,14 @@ function showNote(time: string, emp: string) {
                             ]"
                         >
                             <template v-if="getCell(time, emp)?.status === 'BOOKED'">
-                                <div class="booked-name">
+                                <button
+                                    type="button"
+                                    class="booked-name booked-name-button"
+                                    title="ดูข้อมูลคนไข้และคัดลอกเลขบัตรประชาชน"
+                                    @click="showPatientInfoForCell(time, emp)"
+                                >
                                     {{ parseContent(getCell(time, emp)!).name }}
-                                </div>
+                                </button>
                                 <div class="booked-phone">
                                     {{ parseContent(getCell(time, emp)!).phone }}
                                 </div>
@@ -472,6 +488,32 @@ function showNote(time: string, emp: string) {
     line-height: 1.35;
 }
 
+.booked-name-button {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.booked-name-button:hover {
+    color: #2f59a8;
+}
+
+.booked-name-button:focus-visible {
+    outline: 2px solid #2f59a8;
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
 .booked-phone {
     margin-top: 0.2rem;
     color: #64748b;
@@ -605,6 +647,14 @@ function showNote(time: string, emp: string) {
 
 .schedule-table-card--holiday .booked-name {
     color: #78350f;
+}
+
+.schedule-table-card--holiday .booked-name-button {
+    color: #78350f;
+}
+
+.schedule-table-card--holiday .booked-name-button:hover {
+    color: #92400e;
 }
 
 .schedule-table-card--holiday .booked-phone {
