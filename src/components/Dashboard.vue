@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, computed } from 'vue'
+import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
 import Swal from 'sweetalert2'
 import ScheduleTable from './ScheduleTable.vue'
 import ScheduleCards from './ScheduleCards.vue'
@@ -32,18 +32,28 @@ function formatToThaiDate(dateString: string) {
   return date.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })
 }
 
-async function loadSchedule(date: string) {
-  isLoading.value = true
-  scheduleData.value = null
+async function loadSchedule(date: string, silent = false) {
+  if (!silent) {
+    isLoading.value = true
+    scheduleData.value = null
+  }
   try {
     const data = await getDailyScheduleData(date)
     scheduleData.value = data
     emit('schedule-loaded', data)
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'เกิดข้อผิดพลาดที่ไม่คาดคิด'
-    Swal.fire({ icon: 'error', title: 'การโหลดข้อมูลตารางนัดหมายล้มเหลว', text: message })
+    if (!silent) {
+      Swal.fire({ icon: 'error', title: 'การโหลดข้อมูลตารางนัดหมายล้มเหลว', text: message })
+    }
   } finally {
-    isLoading.value = false
+    if (!silent) isLoading.value = false
+  }
+}
+
+function refreshOnFocus() {
+  if (document.visibilityState === 'visible' && selectedDate.value) {
+    void loadSchedule(selectedDate.value, true)
   }
 }
 
@@ -68,11 +78,18 @@ function handleCancelled(date: string) {
 }
 
 watch(selectedDate, (newDate) => {
-  loadSchedule(newDate)
+  void loadSchedule(newDate)
 })
 
 onMounted(() => {
-  loadSchedule(selectedDate.value)
+  void loadSchedule(selectedDate.value)
+  window.addEventListener('focus', refreshOnFocus)
+  document.addEventListener('visibilitychange', refreshOnFocus)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('focus', refreshOnFocus)
+  document.removeEventListener('visibilitychange', refreshOnFocus)
 })
 </script>
 

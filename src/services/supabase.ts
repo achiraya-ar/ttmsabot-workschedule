@@ -335,12 +335,16 @@ export async function updatePatientRegistration(
   >,
 ): Promise<{ error: Error | null }> {
   try {
-    const { error } = await supabaseClient
+    const { data, error } = await supabaseClient
       .from("bookings_register")
       .update(updates)
-      .eq("patient_id", patientId.trim());
+      .eq("patient_id", patientId.trim())
+      .select("patient_id");
 
     if (error) throw error;
+    if (!data || data.length === 0) {
+      throw new Error("ไม่พบข้อมูลผู้ป่วยสำหรับอัปเดต");
+    }
     return { error: null };
   } catch (error) {
     return { error: error as Error };
@@ -363,7 +367,8 @@ export async function updateBookingsPatientData(
         patient_last_name: updates.last_name,
         patient_phone: updates.phone_number,
       })
-      .eq("patient_id", patientId.trim());
+      .eq("patient_id", patientId.trim())
+      .select("booking_id");
 
     if (error) throw error;
     return { error: null };
